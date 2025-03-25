@@ -418,3 +418,314 @@ O CSS segue a metodologia BEM (Block Element Modifier) para nomenclatura de clas
 .color-palette__swatch {
   height: 60px;
   border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: transform var(--transition-speed);
+}
+
+/* Modificador */
+.color-palette__swatch--selected {
+  transform: scale(1.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+```
+
+### HTML
+
+O HTML segue as seguintes práticas:
+
+- **Semântica**: Uso apropriado de elementos HTML5
+- **Acessibilidade**: Uso de atributos ARIA e alt
+- **Estrutura**: Organização lógica do documento
+
+```html
+<section id="color-tools" aria-labelledby="tools-title">
+  <h2 id="tools-title" class="section-title">
+    <i class="fas fa-tools" aria-hidden="true"></i> Ferramentas
+  </h2>
+  
+  <article class="card color-converter">
+    <header class="card-header">
+      <h3 class="card-title h5">Conversor de Cores</h3>
+    </header>
+    <div class="card-body">
+      <!-- Conteúdo -->
+    </div>
+  </article>
+</section>
+```
+
+---
+
+## Fluxo de Dados Detalhado
+
+### Processamento de Cores
+
+O processamento de cores segue um pipeline claro:
+
+1. **Entrada**: Recepção da entrada do usuário (string de cor, seletor visual)
+2. **Validação**: Verificação se a entrada é uma cor válida
+3. **Normalização**: Conversão para um formato padrão internamente
+4. **Processamento**: Aplicação de transformações ou cálculos
+5. **Conversão de Saída**: Formatação para o formato desejado
+6. **Renderização**: Exibição do resultado na interface
+
+### Persistência de Dados
+
+O armazenamento de dados segue estas etapas:
+
+1. **Serialização**: Conversão de objetos complexos para formato serializável
+2. **Armazenamento**: Salvamento no localStorage do navegador
+3. **Recuperação**: Busca de dados armazenados quando necessário
+4. **Deserialização**: Conversão dos dados para objetos utilizáveis
+5. **Hidratação da UI**: Preenchimento da interface com dados recuperados
+
+---
+
+## Estratégia de Testes
+
+O ColorStrap implementa testes em várias camadas para garantir qualidade:
+
+### Testes Unitários
+
+Testes focados em funções individuais, principalmente para utilitários de manipulação de cores.
+
+```javascript
+// Exemplo de teste unitário para conversão de cores
+describe('ColorUtils.hexToRgb', () => {
+  it('converts a hex color to RGB format', () => {
+    expect(ColorUtils.hexToRgb('#FF0000')).toBe('rgb(255, 0, 0)');
+    expect(ColorUtils.hexToRgb('#00FF00')).toBe('rgb(0, 255, 0)');
+  });
+
+  it('handles shorthand hex notation', () => {
+    expect(ColorUtils.hexToRgb('#F00')).toBe('rgb(255, 0, 0)');
+  });
+
+  it('returns null for invalid hex colors', () => {
+    expect(ColorUtils.hexToRgb('invalid')).toBe(null);
+  });
+});
+```
+
+### Testes de Integração
+
+Testes que verificam a interação entre módulos diferentes.
+
+```javascript
+// Exemplo de teste de integração
+describe('Color Palette Generator', () => {
+  it('generates and saves a palette correctly', () => {
+    // Setup
+    const paletteContainer = document.createElement('div');
+    paletteContainer.id = 'palette-container';
+    document.body.appendChild(paletteContainer);
+    
+    // Execute
+    ColorPalette.generatePalette('analogous', 5);
+    ColorPalette.savePalette();
+    
+    // Verify
+    const savedPalettes = LocalStorageService.get('savedPalettes');
+    expect(savedPalettes.length).toBeGreaterThan(0);
+    expect(savedPalettes[0].colors.length).toBe(5);
+    
+    // Cleanup
+    document.body.removeChild(paletteContainer);
+  });
+});
+```
+
+### Testes de UI
+
+Testes que verificam o comportamento da interface do usuário.
+
+```javascript
+// Exemplo de teste de UI
+describe('Color Picker Functionality', () => {
+  it('updates output when user selects a color', async () => {
+    // Setup
+    const colorPicker = document.getElementById('inputColor');
+    const hexOutput = document.getElementById('hexOutput');
+    
+    // Execute
+    colorPicker.value = '#3498db';
+    colorPicker.dispatchEvent(new Event('input'));
+    
+    // Wait for UI update
+    await waitForUpdate();
+    
+    // Verify
+    expect(hexOutput.textContent).toBe('#3498DB');
+  });
+});
+```
+
+### Testes de Acessibilidade
+
+Testes automatizados para garantir conformidade com padrões de acessibilidade.
+
+```javascript
+// Exemplo de teste de acessibilidade
+describe('Accessibility', () => {
+  it('has proper contrast on all text elements', async () => {
+    // Setup
+    const axeResults = await runAxe('index.html');
+    
+    // Verify
+    expect(axeResults.violations.filter(v => 
+      v.id === 'color-contrast'
+    ).length).toBe(0);
+  });
+});
+```
+
+---
+
+## Ciclo de Vida da Inicialização
+
+O processo de inicialização do ColorStrap segue estas etapas:
+
+1. **Carregamento de Recursos**: Carregamento do HTML, CSS e JavaScript
+2. **Inicialização do Tema**: Detecção e aplicação do tema preferido do usuário
+3. **Inicialização de Módulos**: Cada módulo registra event listeners e inicializa seu estado
+4. **Restauração de Estado**: Recuperação de dados salvos do localStorage
+5. **Renderização Inicial**: Exibição da interface inicial com dados restaurados
+
+```javascript
+// Exemplo de código de inicialização
+document.addEventListener('DOMContentLoaded', () => {
+  // Inicialização do tema
+  ThemeUtils.initializeTheme();
+  
+  // Inicialização de módulos
+  ColorPalette.initialize();
+  ColorPicker.initialize();
+  GradientGenerator.initialize();
+  ColorWheel.initialize();
+  ContrastChecker.initialize();
+  
+  // Recuperação de dados salvos
+  const savedPalettes = LocalStorageService.get('savedPalettes') || [];
+  if (savedPalettes.length > 0) {
+    ColorPalette.renderSavedPalettes(savedPalettes);
+  }
+  
+  // Gera paleta inicial se necessário
+  if (document.getElementById('palette-container').children.length === 0) {
+    ColorPalette.generatePalette('analogous', 5);
+  }
+});
+```
+
+---
+
+## Otimizações de Performance
+
+O ColorStrap implementa várias estratégias para otimização de performance:
+
+### Carregamento de Recursos
+
+- **Preload de Assets Críticos**: Fonts e CSS base
+- **Lazy Loading**: Carregamento sob demanda para recursos pesados
+- **Minificação**: Arquivos CSS e JS compactados para produção
+
+### Renderização Eficiente
+
+- **Throttling e Debouncing**: Limitação de frequência de eventos como resize ou scroll
+- **Atualizações em Lote**: Agrupamento de múltiplas atualizações do DOM
+- **Reutilização de Elementos**: Reaproveitamento de elementos DOM quando possível
+
+### Cálculos de Cores
+
+- **Memoização**: Cache de resultados de cálculos frequentes
+- **Web Workers**: Cálculos intensivos executados em threads separadas
+- **Computação Preguiçosa**: Adiamento de cálculos até que sejam realmente necessários
+
+---
+
+## Suporte a Múltiplos Idiomas
+
+ColorStrap suporta internacionalização (i18n) através de arquivos de tradução:
+
+### Estrutura de Localização
+
+```
+/assets/js/i18n/
+├── en.json   # Inglês (padrão)
+├── es.json   # Espanhol
+├── fr.json   # Francês
+├── pt.json   # Português
+└── i18n.js   # Módulo de internacionalização
+```
+
+### Uso de Strings Traduzidas
+
+```javascript
+// Exemplo de uso
+const welcomeMessage = i18n.translate('welcome_message');
+document.getElementById('welcome').textContent = welcomeMessage;
+```
+
+### Detecção de Idioma
+
+```javascript
+// Exemplo de detecção de idioma
+const userLanguage = navigator.language.split('-')[0] || 'en';
+i18n.setLanguage(userLanguage);
+```
+
+---
+
+## Modelo de Contribuição
+
+O ColorStrap segue um modelo de desenvolvimento baseado em contribuições da comunidade:
+
+### Fluxo de Contribuição
+
+1. **Fork do Repositório**: Contribuidores criam um fork do repositório principal
+2. **Criação de Branch**: Trabalho realizado em branches específicas para features ou correções
+3. **Implementação**: Código desenvolvido seguindo as convenções do projeto
+4. **Testes**: Adição de testes para novas funcionalidades
+5. **Pull Request**: Submissão de PR para o repositório principal
+6. **Revisão de Código**: Maintainers revisam o código submetido
+7. **Merge**: Código aprovado é integrado ao repositório principal
+
+### Diretrizes para Contribuidores
+
+- **Consistência**: Seguir as convenções de código existentes
+- **Testes**: Incluir testes para novas funcionalidades
+- **Documentação**: Atualizar documentação para refletir mudanças
+- **Commits Semânticos**: Usar formato de mensagens de commit informativas
+
+### Processo de Release
+
+1. **Versionamento Semântico**: Seguindo SemVer (MAJOR.MINOR.PATCH)
+2. **Changelog**: Documentação de alterações em cada versão
+3. **Release Tags**: Versões marcadas com tags no repositório
+4. **Deployment**: Atualização automática do site após tags de release
+
+---
+
+## Monitoramento e Análise
+
+ColorStrap utiliza ferramentas para monitorar o uso e identificar problemas:
+
+### Métricas de Uso
+
+- **Páginas Mais Visitadas**: Quais ferramentas são mais utilizadas
+- **Tempo de Sessão**: Quanto tempo os usuários passam na aplicação
+- **Conversões**: Quantos usuários salvam paletas ou utilizam recursos avançados
+
+### Monitoramento de Erros
+
+- **Captura de Exceções**: Rastreamento de erros JavaScript não tratados
+- **Relatórios de Erro**: Agregação de erros semelhantes
+- **Reprodução de Problemas**: Informações contextuais para ajudar na depuração
+
+---
+
+## Próximas Páginas Sugeridas
+
+- [[API de Cores](https://claude.ai/chat/Color-API.md)](Color-API.md) - Documentação detalhada da API de manipulação de cores
+- [[Guia de Contribuição](https://claude.ai/chat/Contributing-Guide.md)](Contributing-Guide.md) - Como contribuir para o desenvolvimento
+- [[FAQ para Desenvolvedores](https://claude.ai/chat/Developer-FAQ.md)](Developer-FAQ.md) - Perguntas frequentes para desenvolvedores
